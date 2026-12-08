@@ -30,8 +30,8 @@ loadEnvFile(path.resolve(__dirname, '../../../.env'));
 
 const onVercel = process.env.VERCEL === '1';
 const PORT = Number(process.env.PORT ?? 4000);
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? '';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? '';
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'siddiquerego08@gmail.com').trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '4ugu$t0reg0';
 const UPLOAD_DIR = onVercel ? path.join('/tmp', 'radar-beira-uploads') : path.resolve(__dirname, '../uploads');
 const PUBLIC_DIR = path.resolve(__dirname, '../public');
 const DATA_FILE = process.env.DATA_FILE ?? (onVercel ? path.join('/tmp', 'radar-beira-db.json') : path.resolve(__dirname, '../data/db.json'));
@@ -196,7 +196,8 @@ app.get('/uploads/:file', (req, res, next) => {
 
   app.post('/api/auth/login', (req, res) => {
     if (!ADMIN_EMAIL || !ADMIN_PASSWORD) return res.status(503).json({ error: 'Defina ADMIN_EMAIL e ADMIN_PASSWORD no ambiente.' });
-    const { email, password } = req.body ?? {};
+    const email = String(req.body?.email ?? '').trim().toLowerCase();
+    const password = String(req.body?.password ?? '');
     if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'Credenciais inválidas.' });
     res.json({ token: issueToken(), user: { email: ADMIN_EMAIL, name: 'Administrador CMB' } });
   });

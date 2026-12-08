@@ -13,7 +13,7 @@ const LEVELS: { id: PriorityLevel | ''; label: string }[] = [{ id: '', label: 'T
 const field = 'w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none placeholder:text-white/35 focus:border-sky [&>option]:bg-deep [&>option]:text-white';
 
 function Login({ onOk }: { onOk: (t: string) => void }) {
-  const [email, setEmail] = useState('admin@cmb.gov.mz');
+  const [email, setEmail] = useState('siddiquerego08@gmail.com');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const go = async (e: React.FormEvent) => {
