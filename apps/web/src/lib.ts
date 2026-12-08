@@ -32,16 +32,21 @@ export function useLive() {
   useEffect(() => {
     let alive = true;
     const load = async () => {
-      try { const d = await api<ComputedOccurrence[]>('/api/occurrences'); if (alive) setItems(d); } catch { /* sem ligação */ }
+      try {
+        const d = await api<ComputedOccurrence[]>('/api/occurrences');
+        if (!alive) return;
+        setItems(d);
+        setOnline(true);
+      } catch { if (alive) setOnline(false); }
       if (alive) setLoading(false);
     };
-    const s = BASE ? io(BASE) : io();
+    const s = BASE ? io(BASE, { timeout: 5000 }) : io({ timeout: 5000 });
     s.on('connect', () => { setOnline(true); void load(); });
-    s.on('disconnect', () => setOnline(false));
-    s.on('occurrences:sync', (d: ComputedOccurrence[]) => setItems(d));
+    s.on('occurrences:sync', (d: ComputedOccurrence[]) => { setItems(d); setOnline(true); });
     s.on('occurrence:event', (e: Omit<LiveEvent, 'at'>) => setEvent({ ...e, at: Date.now() }));
     void load();
-    return () => { alive = false; s.close(); };
+    const poll = setInterval(() => { void load(); }, 20000);
+    return () => { alive = false; clearInterval(poll); s.close(); };
   }, []);
 
   return { items, online, loading, event };

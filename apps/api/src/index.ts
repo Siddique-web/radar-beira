@@ -81,33 +81,52 @@ function parseNewInput(body: Record<string, unknown>): NewOccurrenceInput {
 }
 
 const app = express();
-const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*' } });
-const tokens = new Map<string, number>();
 const hits = new Map<string, number[]>();
 let storePromise: Promise<Store> | undefined;
 const readyStore = () => (storePromise ??= createStore());
+let io: Server | undefined;
 
-  const publish = async (type: 'created' | 'status' | 'confirmed', protocol: string, status?: Status) => {
-    io.emit('occurrences:sync', computeAll(await (await readyStore()).all()));
-    io.emit('occurrence:event', { type, protocol, status });
-  };
-  const rateLimit: RequestHandler = (req, _res, next) => {
-    const now = Date.now();
-    const arr = (hits.get(req.ip ?? 'x') ?? []).filter((t) => now - t < 60_000);
-    if (arr.length >= 20) return next(new HttpError(429, 'Demasiados pedidos. Tente novamente dentro de um minuto.'));
-    arr.push(now); hits.set(req.ip ?? 'x', arr); next();
-  };
-  const requireAdmin: RequestHandler = (req, _res, next) => {
-    const t = (req.headers.authorization ?? '').replace('Bearer ', '');
-    const exp = tokens.get(t);
-    if (!exp || exp < Date.now()) return next(new HttpError(401, 'Sessão expirada. Inicie sessão novamente.'));
-    next();
-  };
+function issueToken() {
+  const body = Buffer.from(JSON.stringify({ exp: Date.now() + 12 * 3_600_000 })).toString('base64url');
+  const sig = crypto.createHmac('sha256', ADMIN_PASSWORD).update(body).digest('base64url');
+  return `${body}.${sig}`;
+}
+function tokenValid(header: string) {
+  if (!ADMIN_PASSWORD) return false;
+  const token = header.replace(/^Bearer\s+/i, '');
+  const dot = token.indexOf('.');
+  if (dot < 1) return false;
+  const body = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  const expected = crypto.createHmac('sha256', ADMIN_PASSWORD).update(body).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try {
+    const data = JSON.parse(Buffer.from(body, 'base64url').toString()) as { exp?: number };
+    return typeof data.exp === 'number' && data.exp > Date.now();
+  } catch { return false; }
+}
 
-  app.use(cors());
-  app.use(express.json({ limit: '1mb' }));
-  app.get('/uploads/:file', (req, res, next) => {
+const publish = async (type: 'created' | 'status' | 'confirmed', protocol: string, status?: Status) => {
+  if (!io) return;
+  io.emit('occurrences:sync', computeAll(await (await readyStore()).all()));
+  io.emit('occurrence:event', { type, protocol, status });
+};
+const rateLimit: RequestHandler = (req, _res, next) => {
+  const now = Date.now();
+  const arr = (hits.get(req.ip ?? 'x') ?? []).filter((t) => now - t < 60_000);
+  if (arr.length >= 20) return next(new HttpError(429, 'Demasiados pedidos. Tente novamente dentro de um minuto.'));
+  arr.push(now); hits.set(req.ip ?? 'x', arr); next();
+};
+const requireAdmin: RequestHandler = (req, _res, next) => {
+  if (!tokenValid(req.headers.authorization ?? '')) return next(new HttpError(401, 'Sessão expirada. Inicie sessão novamente.'));
+  next();
+};
+
+app.use(cors());
+app.use(express.json({ limit: '1mb' }));
+app.get('/uploads/:file', (req, res, next) => {
     const file = path.join(UPLOAD_DIR, path.basename(String(req.params.file)));
     if (!fs.existsSync(file)) return next();
     res.sendFile(file);
@@ -151,9 +170,7 @@ const readyStore = () => (storePromise ??= createStore());
     if (!ADMIN_EMAIL || !ADMIN_PASSWORD) return res.status(503).json({ error: 'Defina ADMIN_EMAIL e ADMIN_PASSWORD no ambiente.' });
     const { email, password } = req.body ?? {};
     if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'Credenciais inválidas.' });
-    const token = crypto.randomBytes(24).toString('hex');
-    tokens.set(token, Date.now() + 12 * 3_600_000);
-    res.json({ token, user: { email: ADMIN_EMAIL, name: 'Administrador CMB' } });
+    res.json({ token: issueToken(), user: { email: ADMIN_EMAIL, name: 'Administrador CMB' } });
   });
 
   app.patch('/api/occurrences/:protocol/status', requireAdmin, upload.single('resolutionPhoto'), ah(async (req, res) => {
@@ -179,7 +196,11 @@ const readyStore = () => (storePromise ??= createStore());
     res.status(500).json({ error: 'Erro interno do servidor.' });
   });
 
-io.on('connection', async (socket) => { socket.emit('occurrences:sync', computeAll(await (await readyStore()).all())); });
-if (!onVercel) server.listen(PORT, () => console.log(`${APP_NAME} API em http://localhost:${PORT}`));
+if (!onVercel) {
+  const server = http.createServer(app);
+  io = new Server(server, { cors: { origin: '*' } });
+  io.on('connection', async (socket) => { socket.emit('occurrences:sync', computeAll(await (await readyStore()).all())); });
+  server.listen(PORT, () => console.log(`${APP_NAME} API em http://localhost:${PORT}`));
+}
 
 export default app;
