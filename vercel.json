@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "api": {
+      "root": "apps/api",
+      "framework": "express",
+      "installCommand": "cd ../.. && npm ci --workspace=@beira/api --workspace=@beira/shared --include-workspace-root",
+      "buildCommand": "cd ../.. && npm run build -w @beira/api"
+    },
+    "web": {
+      "root": "apps/web",
+      "framework": "vite",
+      "installCommand": "cd ../.. && npm ci --workspace=@beira/web --workspace=@beira/shared --include-workspace-root",
+      "buildCommand": "cd ../.. && npm run build -w @beira/web"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/uploads/(.*)", "destination": { "service": "api" } },
+    { "source": "/demo/(.*)", "destination": { "service": "api" } },
+    { "source": "/socket.io", "destination": { "service": "api" } },
+    { "source": "/socket.io/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}
