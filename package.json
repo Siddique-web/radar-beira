@@ -1,0 +1,16 @@
+{
+  "name": "radar-beira",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Radar Beira — mapa, heatmap e priorização inteligente do que está a acontecer na cidade, em tempo real. Conselho Municipal da Beira (CMB)",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev:api": "npm run dev -w @beira/api",
+    "dev:web": "npm run dev -w @beira/web",
+    "dev:mobile": "npm run start -w @beira/mobile",
+    "build": "npm run build -w @beira/api && npm run build -w @beira/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:seed-sql": "tsx database/generate-seed.ts"
+  },
+  "devDependencies": { "tsx": "^4.19.2", "typescript": "^5.6.3" }
+}

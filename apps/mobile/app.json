@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Radar Beira",
+    "slug": "radar-beira",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "scheme": "radarbeira",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "mz.gov.cmb.radarbeira",
+      "infoPlist": { "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true } }
+    },
+    "android": {
+      "package": "mz.gov.cmb.radarbeira",
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA", "INTERNET", "ACCESS_NETWORK_STATE"]
+    },
+    "plugins": [
+      ["expo-location", { "locationWhenInUsePermission": "Usamos a sua localização para marcar onde está a ocorrência." }],
+      ["expo-image-picker", { "photosPermission": "Escolha uma foto da ocorrência.", "cameraPermission": "Tire uma foto da ocorrência." }]
+    ]
+  }
+}

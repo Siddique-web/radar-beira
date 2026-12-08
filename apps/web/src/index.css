@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body { @apply bg-sal text-ink antialiased; margin: 0; }
+.leaflet-container { font-family: inherit; z-index: 0; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mare disabled:opacity-50; }
+.btn-primary { @apply bg-mangal text-white hover:bg-mangal-dark; }
+.btn-ghost { @apply border border-linha bg-white text-ink hover:bg-sal; }
+.input { @apply w-full rounded-lg border border-linha bg-white px-3 py-2.5 text-sm focus:border-mare focus:outline-none focus:ring-2 focus:ring-mare/30; }
+.label { @apply mb-1 block text-sm font-semibold; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

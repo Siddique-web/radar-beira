@@ -1,0 +1,16 @@
+node_modules
+dist
+.expo
+apps/api/uploads/*
+!apps/api/uploads/.gitkeep
+apps/api/data/
+*.log
+.env
+.env.*
+!.env.example
+SAIDA
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
