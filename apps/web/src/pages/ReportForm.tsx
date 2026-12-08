@@ -91,8 +91,8 @@ export default function ReportForm({ items, onTrack }: { items: ComputedOccurren
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <span className="label">Foto (opcional)</span>
-          <label className="btn btn-ghost w-full cursor-pointer"><Camera className="h-4 w-4" />{photo ? photo.name.slice(0, 22) : 'Tirar ou escolher foto'}
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>
+          <label className="btn btn-ghost relative w-full cursor-pointer overflow-hidden"><Camera className="h-4 w-4" />{photo ? photo.name.slice(0, 22) : 'Tirar ou escolher foto'}
+            <input type="file" accept="image/*" capture="environment" className="absolute inset-0 cursor-pointer opacity-0" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>
         </div>
         <div>
           <label className="label" htmlFor="rn">O seu nome (opcional)</label>

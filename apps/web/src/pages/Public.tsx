@@ -28,8 +28,8 @@ export default function Public({ live }: { live: Live }) {
   const track = (p: string) => { setProtocol(p); setTab('acompanhar'); };
 
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="relative flex items-center gap-3 overflow-hidden bg-gradient-to-r from-ink via-deep to-mare px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white shadow-[inset_0_-3px_0_#7BBDE8]">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      <header className="relative flex shrink-0 items-center gap-3 overflow-hidden bg-gradient-to-r from-ink via-deep to-mare px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white shadow-[inset_0_-3px_0_#7BBDE8]">
         <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-sky/50 blur-2xl" />
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-xl font-extrabold leading-tight tracking-tight">{APP_NAME}</h1>
@@ -42,7 +42,7 @@ export default function Public({ live }: { live: Live }) {
         <a href="#/admin" className="btn !bg-white/10 !px-3 !py-1.5 text-white hover:!bg-white/20"><ShieldCheck className="h-4 w-4" /><span className="hidden sm:inline">Painel CMB</span></a>
       </header>
 
-      <main className="grid min-h-0 flex-1 lg:grid-cols-[minmax(380px,480px)_1fr]">
+      <main className="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-[minmax(380px,480px)_1fr]">
         <section className={`${tab === 'mapa' ? 'hidden' : 'block'} min-h-0 overflow-y-auto bg-sal lg:block`}>
           {tab === 'reportar' && <ReportForm items={live.items} onTrack={track} />}
           {tab === 'acompanhar' && <Track items={live.items} initial={protocol} />}
@@ -81,7 +81,7 @@ export default function Public({ live }: { live: Live }) {
         </section>
       </main>
 
-      <nav className="grid grid-cols-3 border-t border-linha bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegação principal">
+      <nav className="grid shrink-0 grid-cols-3 border-t border-linha bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegação principal">
         {TABS.map((t) => { const Icon = t.icon; return (
           <button key={t.id} onClick={() => setTab(t.id)} aria-current={tab === t.id} className={`flex flex-col items-center gap-0.5 py-2 text-xs font-semibold ${tab === t.id ? 'text-deep' : 'text-mare'}`}><span className={`rounded-full px-3 py-0.5 ${tab === t.id ? 'bg-sky/40' : ''}`}><Icon className="h-5 w-5" /></span>{t.label}</button>); })}
       </nav>

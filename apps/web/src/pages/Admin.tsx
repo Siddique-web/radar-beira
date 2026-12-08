@@ -22,7 +22,7 @@ function Login({ onOk }: { onOk: (t: string) => void }) {
     catch (err) { setError((err as Error).message); }
   };
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-ink p-4 text-white">
+    <div className="flex h-full items-center justify-center overflow-y-auto bg-ink p-4 text-white">
       <form onSubmit={go} className="w-full max-w-sm space-y-4 rounded-3xl border border-white/10 bg-deep p-6 shadow-2xl">
         <div><p className="text-xs font-semibold uppercase tracking-wider text-sky">Conselho Municipal da Beira</p><h1 className="font-display mt-1 text-3xl font-extrabold tracking-tight">{APP_NAME}</h1><p className="mt-1 text-sm text-white/60">Painel de operações: mapa, heatmap e prioridade em tempo real.</p></div>
         <div><label className="mb-1 block text-sm font-semibold" htmlFor="e">Email</label><input id="e" type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
@@ -132,7 +132,7 @@ export default function Admin({ live }: { live: Live }) {
   const jumpStatus = (s: Status | 'ABERTAS') => { setSt(s); setView('fila'); };
 
   return (
-    <div className="flex h-dvh bg-ink text-white">
+    <div className="flex h-full min-h-0 bg-ink text-white">
       <aside className="hidden w-60 shrink-0 flex-col border-r border-white/10 bg-deep lg:flex">
         <div className="px-5 py-5"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky">CMB</p><h1 className="font-display text-xl font-extrabold tracking-tight">{APP_NAME}</h1></div>
         <nav className="flex flex-1 flex-col gap-1 px-3" aria-label="Secções do painel">

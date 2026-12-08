@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body, #root { height: 100%; }
+html, body, #root { height: 100%; overflow: hidden; }
 body { @apply bg-sal font-sans text-ink antialiased; margin: 0; background-image: radial-gradient(1200px 500px at 100% -10%, rgba(123, 189, 232, .55), transparent 55%), linear-gradient(180deg, #BDD8E9 0%, #f3f8fb 32%, #f7fafc 100%); }
 h1, h2, .font-display { font-family: Syne, Manrope, system-ui, sans-serif; }
 .leaflet-container { font-family: inherit; z-index: 0; }
