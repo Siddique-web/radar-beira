@@ -31,10 +31,10 @@ export default function Public({ live }: { live: Live }) {
     <div className="flex h-dvh flex-col">
       <header className="flex items-center gap-3 bg-ink px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
         <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-bold leading-tight">{APP_NAME}</h1>
+          <h1 className="font-display text-xl font-bold leading-tight tracking-tight">{APP_NAME}</h1>
           <p className="truncate text-xs text-white/70">Conselho Municipal da Beira · {APP_TAGLINE}</p>
         </div>
-        <span className="hidden items-center gap-1 text-xs sm:flex">{live.online ? <><Wifi className="h-4 w-4 text-emerald-300" />Em direto</> : <><WifiOff className="h-4 w-4 text-amber-300" />Sem ligação</>}</span>
+        <span className="hidden items-center gap-1 text-xs sm:flex">{live.online ? <><Wifi className="live-ping h-4 w-4 rounded-full text-sky" />Em direto</> : <><WifiOff className="h-4 w-4 text-amber-300" />Sem ligação</>}</span>
         <nav className="hidden gap-1 lg:flex">
           {TABS.map((t) => <button key={t.id} onClick={() => setTab(t.id)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${tab === t.id ? 'bg-white text-ink' : 'text-white/80 hover:bg-white/10'}`}>{t.label}</button>)}
         </nav>

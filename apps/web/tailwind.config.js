@@ -4,10 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#0B2B33', mangal: { DEFAULT: '#0F7A64', dark: '#0A5A4A', soft: '#DDF1EA' },
-        mare: '#1D7FA6', sal: '#EAF1F3', linha: '#D3DEE2'
+        ink: '#001D39', deep: '#0A4174', mare: '#49769F',
+        mangal: { DEFAULT: '#4E8EA2', dark: '#0A4174', soft: '#BDD8E9' },
+        mist: '#6EA2B3', sky: '#7BBDE8', sal: '#BDD8E9', linha: '#9EC4D4'
       },
-      fontFamily: { sans: ['"Segoe UI"', 'system-ui', '-apple-system', 'Roboto', 'sans-serif'] }
+      fontFamily: {
+        display: ['Syne', 'Manrope', 'system-ui', 'sans-serif'],
+        sans: ['Manrope', '"Segoe UI"', 'system-ui', 'sans-serif']
+      }
     }
   },
   plugins: []

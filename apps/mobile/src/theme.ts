@@ -1,1 +1,1 @@
-export const C = { ink: '#0B2B33', mangal: '#0F7A64', mangalSoft: '#DDF1EA', mare: '#1D7FA6', sal: '#EAF1F3', linha: '#D3DEE2', white: '#FFFFFF', danger: '#D6342C', warn: '#D97706' };
+export const C = { ink: '#001D39', mangal: '#4E8EA2', mangalSoft: '#BDD8E9', mare: '#49769F', sal: '#BDD8E9', linha: '#9EC4D4', white: '#FFFFFF', danger: '#D6342C', warn: '#D97706' };
