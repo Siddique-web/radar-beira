@@ -1,14 +1,16 @@
 import { Camera, CheckCircle2, LocateFixed } from 'lucide-react';
 import { useState } from 'react';
 import {
-  BEIRA_CENTER, CATEGORIES, CATEGORY_META, NEIGHBORHOODS, RISKS, RISK_META, nearestNeighborhood,
+  BEIRA_CENTER, CATEGORIES, CATEGORY_META, CONFIRM_RADIUS_METERS, NEIGHBORHOODS, RISKS, RISK_META, haversineMeters, isOpenStatus, nearestNeighborhood,
   type Category, type ComputedOccurrence, type Risk
 } from '@beira/shared';
 import MapView from '../components/MapView';
 import { CAT_ICON } from '../components/ui';
 import { api } from '../lib';
 
-export default function ReportForm({ items, onTrack }: { items: ComputedOccurrence[]; onTrack: (p: string) => void }) {
+export type ReportResult = ComputedOccurrence & { reinforced?: boolean; pointsAdded?: number; previousScore?: number };
+
+export default function ReportForm({ items, onTrack, onReported }: { items: ComputedOccurrence[]; onTrack: (p: string) => void; onReported: (o: ReportResult) => void }) {
   const [category, setCategory] = useState<Category>('ENCHANTES_DRENAGEM');
   const [risk, setRisk] = useState<Risk>('ALTO');
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>({ ...BEIRA_CENTER });
@@ -18,7 +20,7 @@ export default function ReportForm({ items, onTrack }: { items: ComputedOccurren
   const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<ReportResult | null>(null);
 
   const place = (p: { lat: number; lng: number }) => { setPos(p); setNeighborhood(nearestNeighborhood(p.lat, p.lng)); };
   const locate = () => navigator.geolocation?.getCurrentPosition((g) => place({ lat: g.coords.latitude, lng: g.coords.longitude }), () => setError('Não foi possível obter a sua localização. Toque no mapa para marcar o local.'));
@@ -30,25 +32,29 @@ export default function ReportForm({ items, onTrack }: { items: ComputedOccurren
     fd.set('category', category); fd.set('risk', risk); fd.set('lat', String(pos.lat)); fd.set('lng', String(pos.lng));
     fd.set('neighborhood', neighborhood); fd.set('description', description); if (name) fd.set('reporterName', name); if (photo) fd.set('photo', photo);
     setBusy(true);
-    try { const o = await api<ComputedOccurrence>('/api/occurrences', { method: 'POST', body: fd }); setDone(o.protocol); }
+    try { const o = await api<ReportResult>('/api/occurrences', { method: 'POST', body: fd }); onReported(o); setDone(o); }
     catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   };
 
   if (done) return (
     <div className="space-y-4 p-6 text-center">
       <CheckCircle2 className="mx-auto h-14 w-14 text-mangal" />
-      <h2 className="text-xl font-bold">Ocorrência registada</h2>
-      <p className="text-sm">O seu número de protocolo é</p>
-      <p className="select-all rounded-lg bg-mangal-soft py-3 text-2xl font-bold tracking-wide text-mangal-dark">{done}</p>
-      <p className="text-sm">Guarde este número para acompanhar o estado em tempo real.</p>
+      <h2 className="font-display text-xl font-extrabold text-deep">{done.reinforced ? 'Prioridade reforçada' : 'Ocorrência registada'}</h2>
+      {done.reinforced ? (
+        <p className="text-sm">Este local já tinha uma ocorrência aberta. Os pontos passaram de <strong>{done.previousScore}</strong> para <strong>{done.priority.score}</strong>{done.pointsAdded ? ` (+${done.pointsAdded})` : ''}.</p>
+      ) : (
+        <p className="text-sm">Novo ponto no mapa. O seu número de protocolo é</p>
+      )}
+      <p className="select-all rounded-lg bg-sky/40 py-3 text-2xl font-bold tracking-wide text-deep">{done.protocol}</p>
+      <p className="text-sm">{done.reinforced ? 'A pontuação no mapa já foi actualizada.' : 'Guarde este número para acompanhar o estado em tempo real.'}</p>
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-        <button className="btn btn-primary" onClick={() => onTrack(done)}>Acompanhar ocorrência</button>
+        <button className="btn btn-primary" onClick={() => onTrack(done.protocol)}>Acompanhar ocorrência</button>
         <button className="btn btn-ghost" onClick={() => { setDone(null); setDescription(''); setPhoto(null); }}>Registar outra</button>
       </div>
     </div>
   );
 
-  const nearby = pos ? items.filter((o) => o.category === category && o.status !== 'RESOLVIDO' && Math.hypot((o.lat - pos.lat) * 111000, (o.lng - pos.lng) * 105000) <= 50).length : 0;
+  const nearby = pos ? items.filter((o) => o.category === category && isOpenStatus(o.status) && haversineMeters(o, pos) <= CONFIRM_RADIUS_METERS).length : 0;
 
   return (
     <form onSubmit={submit} className="space-y-5 p-4 sm:p-6">
@@ -78,7 +84,7 @@ export default function ReportForm({ items, onTrack }: { items: ComputedOccurren
           <button type="button" className="btn btn-ghost !px-3 !py-1.5" onClick={locate}><LocateFixed className="h-4 w-4" />A minha posição</button>
         </div>
         <div className="h-60 overflow-hidden rounded-lg border border-linha"><MapView items={[]} pick={{ value: pos, onChange: place }} focus={pos} /></div>
-        {nearby > 0 && <p className="mt-2 rounded bg-mangal-soft p-2 text-xs">Já existem {nearby} reporte(s) desta categoria a menos de 50 m. O seu reporte reforça a prioridade.</p>}
+        {nearby > 0 && <p className="mt-2 rounded-lg bg-sky/40 p-2 text-xs text-deep">Já há {nearby} ocorrência(s) aberta(s) desta categoria a menos de 50 m. O seu reporte soma pontos a essa ocorrência, na hora.</p>}
         <label className="label mt-3" htmlFor="nb">Bairro</label>
         <select id="nb" className="input" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)}>
           {NEIGHBORHOODS.map((n) => <option key={n.name}>{n.name}</option>)}

@@ -7,8 +7,8 @@ import multer from 'multer';
 import path from 'path';
 import { Server } from 'socket.io';
 import {
-  APP_NAME, CATEGORIES, NEIGHBORHOODS, RISKS, STATUSES, applyConfirmation, applyStatus, computeAll, isValidProtocol, nearestNeighborhood,
-  summarize, type Category, type NewOccurrenceInput, type Risk, type Status
+  APP_NAME, CATEGORIES, CONFIRM_RADIUS_METERS, NEIGHBORHOODS, RISKS, RISK_META, STATUSES, applyConfirmation, applyStatus, computeAll, haversineMeters, isOpenStatus, isValidProtocol, nearestNeighborhood,
+  summarize, type Category, type NewOccurrenceInput, type Occurrence, type Risk, type Status
 } from '@beira/shared';
 import { MemoryStore, PgStore, type Store } from './store';
 
@@ -64,6 +64,12 @@ const upload = multer({
   limits: { fileSize: 8 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => cb(null, file.mimetype.startsWith('image/'))
 });
+
+function nearestOpen(all: Occurrence[], input: NewOccurrenceInput): Occurrence | undefined {
+  return all
+    .filter((o) => o.category === input.category && isOpenStatus(o.status) && haversineMeters(o, input) <= CONFIRM_RADIUS_METERS)
+    .sort((a, b) => haversineMeters(a, input) - haversineMeters(b, input))[0];
+}
 
 function parseNewInput(body: Record<string, unknown>): NewOccurrenceInput {
   const category = String(body.category) as Category;
@@ -151,10 +157,32 @@ app.get('/uploads/:file', (req, res, next) => {
   app.post('/api/occurrences', rateLimit, upload.single('photo'), ah(async (req, res) => {
     const input = parseNewInput(req.body);
     const store = await readyStore();
-    const o = await store.create(input, req.file ? `/uploads/${req.file.filename}` : undefined);
+    const all = await store.all();
+    const photoUrl = req.file ? `/uploads/${req.file.filename}` : undefined;
+    const target = nearestOpen(all, input);
+    if (target) {
+      const before = computeAll(all).find((x) => x.protocol === target.protocol)!;
+      const at = new Date().toISOString();
+      const raised = RISK_META[input.risk].points > RISK_META[target.risk].points;
+      const note = raised
+        ? `Cidadão reforçou este local e elevou o risco para ${RISK_META[input.risk].label}.`
+        : 'Cidadão confirmou o mesmo problema neste local.';
+      let next: Occurrence = {
+        ...applyConfirmation(target),
+        risk: raised ? input.risk : target.risk,
+        photoUrl: target.photoUrl ?? photoUrl,
+        history: [...target.history, { status: target.status, at, note, by: input.reporterName }]
+      };
+      await store.save(next);
+      await publish('confirmed', next.protocol);
+      const computed = computeAll(await store.all()).find((x) => x.protocol === next.protocol)!;
+      return res.status(200).json({ ...computed, reinforced: true, pointsAdded: computed.priority.score - before.priority.score, previousScore: before.priority.score });
+    }
+    const o = await store.create(input, photoUrl);
     await publish('created', o.protocol);
     const computed = computeAll(await store.all()).find((x) => x.protocol === o.protocol);
-    res.status(201).json(computed);
+    if (!computed) throw new HttpError(500, 'Não foi possível calcular a prioridade.');
+    res.status(201).json({ ...computed, reinforced: false, pointsAdded: computed.priority.score, previousScore: 0 });
   }));
 
   app.post('/api/occurrences/:protocol/confirm', rateLimit, ah(async (req, res) => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
-import type { ComputedOccurrence } from '@beira/shared';
+import { computeAll, type ComputedOccurrence, type Occurrence } from '@beira/shared';
 
 export const BASE: string = import.meta.env.VITE_API_URL ?? '';
 export const TOKEN_KEY = 'beira_admin_token';
@@ -45,10 +45,12 @@ export function useLive() {
     s.on('occurrences:sync', (d: ComputedOccurrence[]) => { setItems(d); setOnline(true); });
     s.on('occurrence:event', (e: Omit<LiveEvent, 'at'>) => setEvent({ ...e, at: Date.now() }));
     void load();
-    const poll = setInterval(() => { void load(); }, 20000);
+    const poll = setInterval(() => { void load(); }, 5000);
     return () => { alive = false; clearInterval(poll); s.close(); };
   }, []);
 
-  return { items, online, loading, event };
+  const merge = (next: Occurrence) => setItems((cur) => computeAll([...cur.filter((o) => o.protocol !== next.protocol), next]));
+
+  return { items, online, loading, event, merge };
 }
 export type Live = ReturnType<typeof useLive>;
