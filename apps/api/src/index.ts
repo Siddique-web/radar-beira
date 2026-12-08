@@ -28,17 +28,14 @@ function loadEnvFile(file: string) {
 
 loadEnvFile(path.resolve(__dirname, '../../../.env'));
 
+const onVercel = process.env.VERCEL === '1';
 const PORT = Number(process.env.PORT ?? 4000);
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? '';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? '';
-if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
-  console.error('Defina ADMIN_EMAIL e ADMIN_PASSWORD no ficheiro .env (veja .env.example). A API não arranca sem estas credenciais.');
-  process.exit(1);
-}
-const UPLOAD_DIR = path.resolve(__dirname, '../uploads');
+const UPLOAD_DIR = onVercel ? path.join('/tmp', 'radar-beira-uploads') : path.resolve(__dirname, '../uploads');
 const PUBLIC_DIR = path.resolve(__dirname, '../public');
-const DATA_FILE = process.env.DATA_FILE ?? path.resolve(__dirname, '../data/db.json');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const DATA_FILE = process.env.DATA_FILE ?? (onVercel ? path.join('/tmp', 'radar-beira-db.json') : path.resolve(__dirname, '../data/db.json'));
+try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) { console.warn('Pasta de uploads indisponível:', (e as Error).message); }
 
 async function createStore(): Promise<Store> {
   if (process.env.DATABASE_URL) {
@@ -83,16 +80,16 @@ function parseNewInput(body: Record<string, unknown>): NewOccurrenceInput {
   return { category, risk, lat, lng, neighborhood, description: description.slice(0, 1000), reporterName };
 }
 
-async function main() {
-  const store = await createStore();
-  const app = express();
-  const server = http.createServer(app);
-  const io = new Server(server, { cors: { origin: '*' } });
-  const tokens = new Map<string, number>();
-  const hits = new Map<string, number[]>();
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: '*' } });
+const tokens = new Map<string, number>();
+const hits = new Map<string, number[]>();
+let storePromise: Promise<Store> | undefined;
+const readyStore = () => (storePromise ??= createStore());
 
   const publish = async (type: 'created' | 'status' | 'confirmed', protocol: string, status?: Status) => {
-    io.emit('occurrences:sync', computeAll(await store.all()));
+    io.emit('occurrences:sync', computeAll(await (await readyStore()).all()));
     io.emit('occurrence:event', { type, protocol, status });
   };
   const rateLimit: RequestHandler = (req, _res, next) => {
@@ -110,18 +107,23 @@ async function main() {
 
   app.use(cors());
   app.use(express.json({ limit: '1mb' }));
+  app.get('/uploads/:file', (req, res, next) => {
+    const file = path.join(UPLOAD_DIR, path.basename(String(req.params.file)));
+    if (!fs.existsSync(file)) return next();
+    res.sendFile(file);
+  });
   app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
   app.use('/demo', express.static(path.join(PUBLIC_DIR, 'demo')));
 
-  app.get('/api/health', (_req, res) => res.json({ ok: true, store: store.kind, time: new Date().toISOString() }));
+  app.get('/api/health', ah(async (_req, res) => { const store = await readyStore(); res.json({ ok: true, store: store.kind, time: new Date().toISOString() }); }));
 
-  app.get('/api/occurrences', ah(async (_req, res) => { res.json(computeAll(await store.all())); }));
-  app.get('/api/stats', ah(async (_req, res) => { res.json(summarize(computeAll(await store.all()))); }));
+  app.get('/api/occurrences', ah(async (_req, res) => { res.json(computeAll(await (await readyStore()).all())); }));
+  app.get('/api/stats', ah(async (_req, res) => { res.json(summarize(computeAll(await (await readyStore()).all()))); }));
 
   app.get('/api/occurrences/:protocol', ah(async (req, res) => {
     const p = String(req.params.protocol).toUpperCase().trim();
     if (!isValidProtocol(p)) throw new HttpError(400, 'Formato de protocolo inválido. Exemplo: BEI-2026-0001.');
-    const all = await store.all();
+    const all = await (await readyStore()).all();
     const found = computeAll(all).find((o) => o.protocol === p);
     if (!found) throw new HttpError(404, 'Protocolo não encontrado.');
     res.json(found);
@@ -129,6 +131,7 @@ async function main() {
 
   app.post('/api/occurrences', rateLimit, upload.single('photo'), ah(async (req, res) => {
     const input = parseNewInput(req.body);
+    const store = await readyStore();
     const o = await store.create(input, req.file ? `/uploads/${req.file.filename}` : undefined);
     await publish('created', o.protocol);
     const computed = computeAll(await store.all()).find((x) => x.protocol === o.protocol);
@@ -136,6 +139,7 @@ async function main() {
   }));
 
   app.post('/api/occurrences/:protocol/confirm', rateLimit, ah(async (req, res) => {
+    const store = await readyStore();
     const o = await store.get(String(req.params.protocol).toUpperCase());
     if (!o) throw new HttpError(404, 'Ocorrência não encontrada.');
     await store.save(applyConfirmation(o));
@@ -144,6 +148,7 @@ async function main() {
   }));
 
   app.post('/api/auth/login', (req, res) => {
+    if (!ADMIN_EMAIL || !ADMIN_PASSWORD) return res.status(503).json({ error: 'Defina ADMIN_EMAIL e ADMIN_PASSWORD no ambiente.' });
     const { email, password } = req.body ?? {};
     if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'Credenciais inválidas.' });
     const token = crypto.randomBytes(24).toString('hex');
@@ -154,6 +159,7 @@ async function main() {
   app.patch('/api/occurrences/:protocol/status', requireAdmin, upload.single('resolutionPhoto'), ah(async (req, res) => {
     const status = String(req.body.status) as Status;
     if (!STATUSES.includes(status)) throw new HttpError(400, 'Estado inválido.');
+    const store = await readyStore();
     const o = await store.get(String(req.params.protocol).toUpperCase());
     if (!o) throw new HttpError(404, 'Ocorrência não encontrada.');
     const updated = applyStatus(o, {
@@ -173,8 +179,7 @@ async function main() {
     res.status(500).json({ error: 'Erro interno do servidor.' });
   });
 
-  io.on('connection', async (socket) => { socket.emit('occurrences:sync', computeAll(await store.all())); });
-  server.listen(PORT, () => console.log(`${APP_NAME} API em http://localhost:${PORT}`));
-}
+io.on('connection', async (socket) => { socket.emit('occurrences:sync', computeAll(await (await readyStore()).all())); });
+if (!onVercel) server.listen(PORT, () => console.log(`${APP_NAME} API em http://localhost:${PORT}`));
 
-main().catch((e) => { console.error(e); process.exit(1); });
+export default app;
