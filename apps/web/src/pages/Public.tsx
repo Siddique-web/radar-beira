@@ -42,30 +42,30 @@ export default function Public({ live }: { live: Live }) {
         <a href="#/admin" className="btn !bg-white/10 !px-3 !py-1.5 text-white hover:!bg-white/20"><ShieldCheck className="h-4 w-4" /><span className="hidden sm:inline">Painel CMB</span></a>
       </header>
 
-      <main className="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-[minmax(380px,480px)_1fr]">
-        <section className={`${tab === 'mapa' ? 'hidden' : 'block'} min-h-0 overflow-y-auto bg-sal lg:block`}>
+      <main className={`grid min-h-0 flex-1 overflow-hidden ${tab === 'mapa' ? 'grid-rows-[minmax(200px,42%)_minmax(0,1fr)] lg:grid-rows-1 lg:grid-cols-[minmax(380px,480px)_1fr]' : 'lg:grid-cols-[minmax(380px,480px)_1fr]'}`}>
+        <section className={`${tab === 'mapa' ? 'order-2' : ''} min-h-0 overflow-y-auto bg-sal lg:order-1`}>
           {tab === 'reportar' && <ReportForm items={live.items} onTrack={track} />}
           {tab === 'acompanhar' && <Track items={live.items} initial={protocol} />}
           {tab === 'mapa' && (
             <div className="divide-y divide-linha">
-              <div className="p-4"><h2 className="font-bold">Ocorrências abertas ({open.length})</h2><p className="text-xs text-ink/70">Ordenadas por prioridade, em tempo real.</p></div>
+              <div className="sticky top-0 z-10 border-b border-linha bg-sal/95 p-3 backdrop-blur-sm"><h2 className="font-display text-base font-extrabold text-deep">Ocorrências abertas ({open.length})</h2><p className="text-xs text-mare">Ordenadas por prioridade, em tempo real.</p></div>
               {open.slice(0, 40).map((o) => { const Icon = CAT_ICON[o.category]; return (
-                <button key={o.protocol} onClick={() => setSelected(o)} className="flex w-full items-center gap-3 p-3 text-left hover:bg-sal">
-                  <ScoreBadge o={o} size={40} /><Icon className="h-5 w-5 shrink-0 text-mangal" />
-                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{CATEGORY_META[o.category].label}</span><span className="block truncate text-xs text-ink/70">{o.neighborhood} · {timeAgo(o.createdAt)}</span></span>
-                  <StatusPill status={o.status} />
+                <button key={o.protocol} onClick={() => setSelected(o)} className="flex w-full items-center gap-2.5 p-3 text-left hover:bg-white">
+                  <ScoreBadge o={o} size={40} /><Icon className="h-5 w-5 shrink-0 text-deep" />
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{CATEGORY_META[o.category].label}</span><span className="block truncate text-xs text-mare">{o.neighborhood} · {timeAgo(o.createdAt)}</span></span>
+                  <span className="shrink-0"><StatusPill status={o.status} /></span>
                 </button>); })}
             </div>
           )}
         </section>
 
-        <section className={`${tab === 'mapa' ? 'block' : 'hidden'} relative min-h-0 lg:block`}>
+        <section className={`${tab === 'mapa' ? 'order-1 block' : 'hidden'} relative min-h-0 overflow-hidden lg:order-2 lg:block`}>
           <MapView items={live.items} onSelect={setSelected} focus={sel} />
           {tab === 'mapa' && !sel && (
             <button onClick={() => setTab('reportar')} className="btn btn-primary absolute bottom-4 right-4 z-[500] !rounded-full !px-5 !py-3 shadow-lg"><PlusCircle className="h-5 w-5" />Reportar Ocorrência</button>
           )}
           {sel && (
-            <div className="absolute inset-x-3 bottom-3 z-[500] space-y-3 rounded-xl bg-white p-4 shadow-xl lg:left-auto lg:w-96">
+            <div className="absolute inset-x-3 bottom-3 z-[500] max-h-[calc(100%-0.75rem)] space-y-3 overflow-y-auto rounded-xl bg-white p-4 shadow-xl lg:left-auto lg:w-96">
               <div className="flex items-start gap-3">
                 <ScoreBadge o={sel} />
                 <div className="min-w-0 flex-1"><p className="font-bold">{CATEGORY_META[sel.category].label}</p><p className="text-xs text-ink/70">{sel.protocol} · {sel.neighborhood}</p><div className="mt-1"><StatusPill status={sel.status} /></div></div>
