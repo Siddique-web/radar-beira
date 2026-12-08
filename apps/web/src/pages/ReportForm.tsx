@@ -53,22 +53,22 @@ export default function ReportForm({ items, onTrack }: { items: ComputedOccurren
   return (
     <form onSubmit={submit} className="space-y-5 p-4 sm:p-6">
       <div>
-        <span className="label">Que problema encontrou?</span>
+        <span className="label font-display text-base font-extrabold text-deep">Que problema encontrou?</span>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {CATEGORIES.map((c) => { const Icon = CAT_ICON[c]; const on = c === category; return (
             <button type="button" key={c} onClick={() => setCategory(c)} aria-pressed={on}
-              className={`flex items-start gap-3 rounded-lg border p-3 text-left text-sm transition-colors ${on ? 'border-mangal bg-mangal-soft' : 'border-linha bg-white hover:bg-sal'}`}>
-              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-mangal" />
-              <span><span className="block font-semibold">{CATEGORY_META[c].label}</span><span className="text-xs text-ink/70">{CATEGORY_META[c].hint}</span></span>
+              className={`flex items-start gap-3 rounded-2xl border p-3 text-left text-sm shadow-sm transition-colors ${on ? 'border-deep bg-sky/55 ring-2 ring-deep' : 'border-white bg-white hover:border-sky'}`}>
+              <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${on ? 'text-deep' : 'text-mare'}`} />
+              <span><span className="block font-semibold text-ink">{CATEGORY_META[c].label}</span><span className="text-xs text-mare">{CATEGORY_META[c].hint}</span></span>
             </button>); })}
         </div>
       </div>
       <div>
-        <span className="label">Nível de risco</span>
+        <span className="label font-display font-extrabold text-deep">Nível de risco</span>
         <div className="grid grid-cols-3 gap-2">
           {RISKS.map((r) => (
             <button type="button" key={r} onClick={() => setRisk(r)} aria-pressed={r === risk}
-              className={`rounded-lg border px-2 py-2.5 text-sm font-semibold ${r === risk ? 'border-ink bg-ink text-white' : 'border-linha bg-white'}`}>{RISK_META[r].label}</button>
+              className={`rounded-full border px-2 py-2.5 text-sm font-bold ${r === risk ? 'border-deep bg-deep text-white shadow-md' : 'border-white bg-white text-mare'}`}>{RISK_META[r].label}</button>
           ))}
         </div>
       </div>

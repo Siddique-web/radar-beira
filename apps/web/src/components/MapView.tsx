@@ -44,7 +44,7 @@ export default function MapView({ items, onSelect, heat, showClosed = true, pick
           </CircleMarker>
         );
       })}
-      {pick?.value && <CircleMarker center={[pick.value.lat, pick.value.lng]} radius={11} pathOptions={{ color: '#0B2B33', weight: 3, fillColor: '#1D7FA6', fillOpacity: 0.85 }} />}
+      {pick?.value && <CircleMarker center={[pick.value.lat, pick.value.lng]} radius={11} pathOptions={{ color: '#001D39', weight: 3, fillColor: '#7BBDE8', fillOpacity: 0.9 }} />}
     </MapContainer>
   );
 }
